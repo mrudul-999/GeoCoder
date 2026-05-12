@@ -1,0 +1,7 @@
+.DS_Store
+*.zip
+server
+build/
+export/
+Exercise1_Mrudul_Nagrale/
+*.pbf

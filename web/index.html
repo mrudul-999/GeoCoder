@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GeoCoder Visualizer</title>
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        #map {
+            height: 100vh;
+            width: 100%;
+        }
+
+        #info {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            max-width: 300px;
+        }
+
+        h2 {
+            margin-top: 0;
+            color: #333;
+        }
+
+        .stats {
+            font-size: 14px;
+            color: #666;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="info">
+        <h2>GeoCoder</h2>
+        <div class="stats" id="stats">Loading data from backend...</div>
+    </div>
+
+    <div id="map"></div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+        // Initialize the map centered on Stuttgart
+        const map = L.map('map').setView([48.7758, 9.1829], 13);
+
+        // Add standard OpenStreetMap tiles to mimic classic 'Maps' look
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        }).addTo(map);
+
+        let markersLayer = L.layerGroup().addTo(map);
+
+        function fetchHouses() {
+            const bounds = map.getBounds();
+            const minLat = bounds.getSouth();
+            const maxLat = bounds.getNorth();
+            const minLon = bounds.getWest();
+            const maxLon = bounds.getEast();
+
+            document.getElementById('stats').innerText = "Loading data...";
+
+            // Fetch dynamically based on bounding box
+            fetch(`/api/houses?min_lat=${minLat}&max_lat=${maxLat}&min_lon=${minLon}&max_lon=${maxLon}`)
+                .then(response => response.json())
+                .then(data => {
+                    markersLayer.clearLayers();
+                    document.getElementById('stats').innerText = `Visualizing ${data.length} houses in view.`;
+
+                    // Add markers for each house
+                    data.forEach(house => {
+                        const marker = L.circleMarker([house.lat, house.lon], {
+                            radius: 3,
+                            fillColor: "#e74c3c", // Vibrant red for classic light map
+                            color: "#c0392b",
+                            weight: 1,
+                            opacity: 1,
+                            fillOpacity: 0.8
+                        });
+
+                        marker.bindPopup(`
+                            <strong>Address:</strong><br>
+                            ${house.street} ${house.number}
+                        `);
+                        markersLayer.addLayer(marker);
+                    });
+                })
+                .catch(err => {
+                    document.getElementById('stats').innerText = "Error: Backend not reachable.";
+                    console.error(err);
+                });
+        }
+
+        // Fetch initially and re-fetch every time the map is moved/zoomed
+        map.on('moveend', fetchHouses);
+        fetchHouses();
+    </script>
+</body>
+
+</html>

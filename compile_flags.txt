@@ -1,0 +1,6 @@
+-std=c++17
+-I/opt/homebrew/include
+-L/opt/homebrew/lib
+-lz
+-lexpat
+-lpthread
